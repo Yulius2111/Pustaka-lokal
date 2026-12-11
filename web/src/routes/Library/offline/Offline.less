@@ -1,0 +1,253 @@
+.offline {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding-bottom: var(--floating-nav-clearance, 0rem);
+
+    .bar {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0 1.5rem 1rem;
+        color: var(--foreground-color-secondary);
+        font-size: 0.875rem;
+
+        .status {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .button {
+            flex: none;
+            padding: 0.6rem 1.1rem;
+            border-radius: 2rem;
+            background-color: var(--surface-background-color);
+            color: var(--foreground-color-primary);
+        }
+    }
+
+    .notice {
+        padding: 2rem 1.5rem;
+        text-align: center;
+        line-height: 1.5;
+        color: var(--foreground-color-secondary);
+    }
+
+    .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+        gap: 1.25rem 1rem;
+        padding: 0 1.5rem;
+    }
+
+    .card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        min-width: 0;
+        text-align: left;
+        color: var(--foreground-color-primary);
+
+        .poster {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 2 / 3;
+            border-radius: 0.9rem;
+            overflow: hidden;
+            background-color: var(--surface-background-color);
+            box-shadow: 0 0.4rem 1rem rgba(0, 0, 0, 0.35);
+
+            img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                display: block;
+            }
+
+            .fallback {
+                position: absolute;
+                inset: 0;
+                display: grid;
+                place-items: center;
+                padding: 0.75rem;
+                text-align: center;
+                font-weight: 600;
+                color: var(--foreground-color-secondary);
+            }
+
+            .badge {
+                position: absolute;
+                top: 0.5rem;
+                left: 0.5rem;
+                padding: 0.15rem 0.55rem;
+                border-radius: 1rem;
+                background-color: rgba(0, 0, 0, 0.65);
+                font-size: 0.75rem;
+                font-weight: 700;
+            }
+        }
+
+        .name {
+            font-size: 0.9375rem;
+            font-weight: 600;
+            line-height: 1.25rem;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+        }
+
+        .sub {
+            font-size: 0.8125rem;
+            color: var(--foreground-color-secondary);
+        }
+    }
+
+    .progress {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 0.3rem;
+        background-color: rgba(255, 255, 255, 0.25);
+
+        .fill {
+            height: 100%;
+            background-color: var(--accent-background-color, #7b5bf5);
+        }
+    }
+}
+
+.detail {
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    overflow-y: auto;
+    background-color: var(--background-color-primary, #12111a);
+    color: var(--foreground-color-primary);
+    padding: calc(var(--safe-area-inset-top, 0px) + 0.5rem) 0 2rem;
+
+    .back {
+        display: block;
+        padding: 0.75rem 1.25rem;
+        font-size: 1rem;
+        color: var(--foreground-color-primary);
+    }
+
+    .head {
+        display: flex;
+        gap: 1rem;
+        padding: 0.5rem 1.25rem 1rem;
+
+        .cover {
+            flex: none;
+            width: 7rem;
+            aspect-ratio: 2 / 3;
+            border-radius: 0.8rem;
+            object-fit: cover;
+            background-color: var(--surface-background-color);
+        }
+
+        .title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            line-height: 1.8rem;
+            overflow-wrap: anywhere;
+        }
+
+        .meta {
+            margin-top: 0.4rem;
+            color: var(--foreground-color-secondary);
+            font-size: 0.875rem;
+        }
+    }
+
+    .seasons {
+        display: flex;
+        gap: 0.5rem;
+        overflow-x: auto;
+        padding: 0.5rem 1.25rem;
+
+        .chip {
+            flex: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 2rem;
+            background-color: var(--surface-background-color);
+            color: var(--foreground-color-primary);
+
+            &.on {
+                background-color: var(--accent-background-color, #7b5bf5);
+            }
+        }
+    }
+
+    .file {
+        position: relative;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        gap: 1rem;
+        width: calc(100% - 2.5rem);
+        margin: 0.5rem 1.25rem;
+        padding: 1rem;
+        border-radius: 0.9rem;
+        overflow: hidden;
+        text-align: left;
+        background-color: var(--surface-background-color);
+        color: var(--foreground-color-primary);
+
+        .play {
+            display: grid;
+            place-items: center;
+            width: 2.75rem;
+            height: 2.75rem;
+            border-radius: 50%;
+            background-color: var(--accent-background-color, #7b5bf5);
+            font-size: 1.1rem;
+        }
+
+        .file-name {
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .file-dir {
+            margin-top: 0.2rem;
+            font-size: 0.75rem;
+            color: var(--foreground-color-secondary);
+            overflow-wrap: anywhere;
+        }
+
+        .file-meta {
+            margin-top: 0.2rem;
+            font-size: 0.8125rem;
+            color: var(--foreground-color-secondary);
+        }
+    }
+}
+
+// Tampilan ala Stremio
+.offline {
+    .tabs { display: flex; gap: 1.5rem; padding: 0 1.5rem 1rem;
+        .tab { padding: 0.5rem 0; color: var(--foreground-color-secondary); font-weight: 600; border-bottom: 0.2rem solid transparent;
+            &.on { color: #fff; border-bottom-color: #7b5bf5; } } }
+    .heading { padding: 0 1.5rem 0.75rem; font-size: 1.15rem; font-weight: 700; color: #fff; }
+    .row { display: flex; gap: 1rem; overflow-x: auto; padding: 0 1.5rem 1.5rem;
+        .card { flex: none; width: 7.5rem; } }
+    .grid .card .poster, .row .card .poster { border-radius: 0.4rem; }
+}
+
+.detail {
+    background-color: #0f0d20;
+    .backdrop { display: block; width: 100%; height: 14rem; object-fit: cover; -webkit-mask-image: linear-gradient(#000 50%, transparent); }
+    .watch { display: block; width: calc(100% - 2.5rem); margin: 0 1.25rem 0.75rem; padding: 0.9rem; border-radius: 2rem; text-align: center; font-weight: 700; background-color: #7b5bf5; color: #fff; }
+    .progress { position: absolute; left: 0; right: 0; bottom: 0; height: 0.3rem;
+        .fill { height: 100%; background-color: #7b5bf5; } }
+    .fix { padding: 0 1.25rem 0.5rem;
+        .search { display: flex; gap: 0.5rem;
+            input { flex: 1; min-width: 0; padding: 0.6rem 1rem; border-radius: 2rem; background: rgba(255, 255, 255, 0.08); color: #fff; }
+            button { color: #fff; font-weight: 600; } }
+        .hits { display: flex; gap: 0.75rem; overflow-x: auto; padding-top: 0.5rem;
+            button { flex: none; width: 6rem; color: #fff; font-size: 0.75rem; }
+            img { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 0.4rem; } } }
+}

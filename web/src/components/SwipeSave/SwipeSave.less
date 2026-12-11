@@ -1,0 +1,69 @@
+.swipe-save {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--border-radius);
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+
+    .reveal {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        display: flex;
+        align-items: center;
+        box-sizing: border-box;
+        overflow: hidden;
+        white-space: nowrap;
+        background-color: #22b365;
+        color: #fff;
+        font-size: 1.4rem;
+        font-weight: 700;
+        pointer-events: none;
+
+        &.armed {
+            background-color: #17924f;
+        }
+
+        .reveal-content {
+            flex: none;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding-left: 1.5rem;
+        }
+
+        .reveal-icon {
+            flex: none;
+            width: 2rem;
+            height: 2rem;
+        }
+    }
+
+    .front {
+        position: relative;
+        background-color: transparent;
+
+        &.dragging {
+            background-color: var(--modal-background-color);
+            border-radius: var(--border-radius);
+        }
+
+        &.settling {
+            transition: transform 0.25s ease-out;
+        }
+    }
+
+    // Sudah ada di Unduhan: kartu di-highlight hijau (tampilan seperti stream terpilih)
+    &.saved .front {
+        background-color: rgba(34, 179, 101, 0.16);
+        box-shadow: inset 0 0 0 1.5px #22b365;
+        border-radius: var(--border-radius);
+    }
+
+    &.saved .front [aria-hidden='true'] {
+        background-color: #22b365;
+        color: #fff;
+    }
+}
