@@ -1,17 +1,153 @@
-name: Build APK
-on: [push, workflow_dispatch]
+name: Extract ZIP dan Build PosterLib
+
+# Cara pakai:
+# 1. Taruh file ini di repo PRIVATE sebagai .github/workflows/build.yml (sekali saja, lewat web GitHub).
+# 2. Upload ZIP (PosterLib.zip) ke ROOT repo. Workflow jalan otomatis:
+#    ZIP diekstrak -> source lama diganti -> ZIP dihapus dari repo -> UI web dibuild -> APK dibuild.
+# 3. APK ada di tab Releases (PosterLib.apk) dan Actions > Artifacts.
+# ZIP project lengkap (ada settings.gradle.kts) = source lama dibersihkan dulu.
+# ZIP update (hanya file yang berubah) = menimpa file yang sama. Folder .github di dalam ZIP diabaikan.
+
+on:
+  push:
+    paths:
+      - '*.zip'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Ekstrak ZIP dan commit
+        run: |
+          set -e
+          shopt -s nullglob
+          zips=(*.zip)
+          if [ ${#zips[@]} -eq 0 ]; then
+            echo "Tidak ada ZIP di root repo, build dari isi repo saat ini."
+            exit 0
+          fi
+          full=(); upd=()
+          for z in "${zips[@]}"; do
+            if unzip -Z1 "$z" | grep -Eq '(^|/)settings\.gradle\.kts$'; then full+=("$z"); else upd+=("$z"); fi
+          done
+          ordered=("${full[@]}" "${upd[@]}")
+          echo "Urutan ekstrak: ${ordered[*]}"
+          for z in "${ordered[@]}"; do
+            echo "== Ekstrak: $z"
+            tmp=$(mktemp -d)
+            unzip -q -o "$z" -d "$tmp"
+            rm -rf "$tmp/__MACOSX"
+            src="$tmp"
+            count=$(find "$tmp" -mindepth 1 -maxdepth 1 | wc -l)
+            if [ "$count" -eq 1 ]; then
+              only=$(find "$tmp" -mindepth 1 -maxdepth 1)
+              name=$(basename "$only")
+              if [ -d "$only" ]; then
+                case "$name" in app|web|gradle|.github) ;; *) src="$only" ;; esac
+              fi
+            fi
+            if [ -f "$src/settings.gradle.kts" ]; then
+              echo "ZIP project lengkap: membersihkan source lama"
+              find . -mindepth 1 -maxdepth 1 ! -name '.git' ! -name '.github' ! -name '*.zip' -exec rm -rf {} +
+            fi
+            rm -rf "$src/.github"
+            cp -a "$src"/. ./
+            rm -f -- "$z"
+          done
+          if [ -n "$(find . -maxdepth 1 -name '*.zip')" ]; then echo "Masih ada ZIP tersisa"; exit 1; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Tidak ada perubahan untuk di-commit."
+          else
+            git commit -q -m "Update dari ZIP (run ${{ github.run_number }})"
+            git pull --rebase -q origin "${GITHUB_REF_NAME}" || true
+            git push -q origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
+      - name: Cek struktur project
+        run: |
+          test -f settings.gradle.kts || { echo "settings.gradle.kts tidak ada. Upload ZIP project lengkap dulu."; exit 1; }
+          test -f web/package.json || { echo "web/package.json tidak ada."; exit 1; }
+          test -f app/stremio-v3.keystore || { echo "keystore tidak ada."; exit 1; }
+          ls app/src/main/java/com/stremio/v3 app/src/main/java/com/yulius/extstremio
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: web/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: Build UI web (stremio-web)
+        working-directory: web
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+          test -f build/index.html || { echo "build/index.html tidak ada"; ls build; exit 1; }
+          find build -name '*.map' -delete
+          du -sh build
+
+      - name: Salin UI ke assets APK
+        run: |
+          rm -rf app/src/main/assets/web
+          mkdir -p app/src/main/assets/web
+          cp -r web/build/. app/src/main/assets/web/
+          find app/src/main/assets/web -name 'sw.js' -o -name 'workbox-*.js' | head
+          ls app/src/main/assets/web | head -20
+
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: '17' }
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: '8.7' }
-      - run: unzip -oq PosterLib.zip -d src
-      - run: gradle -p src assembleDebug
+        with:
+          gradle-version: '8.9'
+
+      - name: Build APK release (diulang otomatis kalau Maven membatasi unduhan)
+        run: |
+          for i in 1 2 3 4; do
+            if gradle :app:assembleRelease --no-daemon --stacktrace; then exit 0; fi
+            echo "Percobaan $i gagal. Tunggu lalu ulangi..."
+            sleep $((i * 45))
+          done
+          echo "Build gagal setelah 4 percobaan"
+          exit 1
+
+      - name: Siapkan APK
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/release/*.apk out/PosterLib.apk
+          ls -la out
+
       - uses: actions/upload-artifact@v4
         with:
           name: PosterLib-apk
-          path: src/app/build/outputs/apk/debug/app-debug.apk
+          path: out/PosterLib.apk
+
+      - name: Release (unduh APK langsung)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: posterlib-${{ github.run_number }}
+          name: PosterLib build ${{ github.run_number }}
+          files: out/PosterLib.apk
